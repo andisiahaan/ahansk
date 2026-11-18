@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { User, Camera } from 'lucide-react';
+import { UPLOAD_CONFIGS } from '@ahansk/shared';
 import api from '@/lib/api';
 import { useAuthStore } from '@/stores/auth.store';
 import { Button } from '@/components/ui/button';
@@ -40,9 +41,36 @@ export default function ProfileSettingsPage() {
       .catch(() => toast.error('Failed to load profile.'));
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    };
+  }, [avatarPreview]);
+
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const { allowedMimeTypes, allowedExtensions, maxSizeBytes } = UPLOAD_CONFIGS.avatar;
+    const ext = file.name.includes('.') ? `.${file.name.split('.').pop()?.toLowerCase() ?? ''}` : '';
+
+    if (
+      !(allowedMimeTypes as readonly string[]).includes(file.type) ||
+      !ext ||
+      !(allowedExtensions as readonly string[]).includes(ext)
+    ) {
+      toast.error(`Invalid file format. Allowed: ${allowedExtensions.join(', ')}`);
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > maxSizeBytes) {
+      const maxMb = Math.round((maxSizeBytes / (1024 * 1024)) * 10) / 10;
+      toast.error(`File is too large. Maximum size is ${maxMb} MB.`);
+      e.target.value = '';
+      return;
+    }
+
     setAvatarFile(file);
     setAvatarPreview(URL.createObjectURL(file));
   };
@@ -54,8 +82,13 @@ export default function ProfileSettingsPage() {
       const fd = new FormData();
       fd.append('name', name);
       if (phone) fd.append('phone', phone);
-      if (avatarFile) fd.append('avatar', avatarFile);
-      await api.patch('/users/me', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      if (avatarFile) fd.append(UPLOAD_CONFIGS.avatar.fieldName, avatarFile);
+      const res = await api.patch<{ data: UserProfile }>('/users/me', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setProfile(res.data.data);
+      setAvatarFile(null);
+      setAvatarPreview(null);
       toast.success('Profile updated successfully.');
       await fetchMe();
     } catch (err: unknown) {
@@ -93,7 +126,13 @@ export default function ProfileSettingsPage() {
             >
               <Camera className="size-3.5 text-muted-foreground" />
             </label>
-            <input id="avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+            <input
+              id="avatar-upload"
+              type="file"
+              accept={UPLOAD_CONFIGS.avatar.allowedMimeTypes.join(',')}
+              className="hidden"
+              onChange={handleAvatarChange}
+            />
           </div>
           <div>
             <p className="text-sm font-semibold text-foreground">{profile?.name ?? '—'}</p>

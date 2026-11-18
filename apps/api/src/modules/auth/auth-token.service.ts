@@ -144,7 +144,7 @@ export class AuthTokenService {
       name: user.name,
       role: user.role,
       twoFactorEnabled: user.totp_enabled,
-      avatar: this.storage.getUrl(user.avatar),
+      avatar: this.storage.getUrl(user.avatar, { context: 'avatar' }),
     };
 
     // Grace period for token rotation race conditions (within 60s)

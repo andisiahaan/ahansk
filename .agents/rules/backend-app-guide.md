@@ -125,13 +125,13 @@ Gunakan `PaginatedResponse<T>` dan `buildPaginationMeta()`.
 
 ## File Upload & Storage System
 
-- Gunakan `StorageService`. Konfigurasi upload (MIME type, ukuran, prefix folder) wajib di `src/config/filesystem.ts` (`UPLOAD_CONFIGS`) sebagai SSOT — bukan inline di module/controller.
+- Gunakan `StorageService` dan `@StorageUploadInterceptor(context)` (validasi size, MIME, ekstensi, dan magic bytes buffer). Konfigurasi upload (MIME type, ukuran, prefix folder, optional disk override) berada di `packages/shared/src/upload-configs.ts` (`UPLOAD_CONFIGS`, di-reexport oleh `src/config/filesystem.ts`) sebagai SSOT — bukan inline di module/controller.
 - **Dua pilihan driver (`DISK=local|s3`)**:
-  - `local`: Mengunggah ke folder root monorepo di `/storage` (`<root>/storage`), bukan di dalam `apps/api/uploads`. File disajikan langsung secara statis oleh web server (misal: Laragon `http://ahansk.test/storage` atau subdomain `storage.domain.com`).
-  - `s3`: S3-compatible (AWS, MinIO, Cloudflare R2) via `S3_*` env vars.
+  - `local`: Mengunggah ke folder root monorepo di `/storage` (`<root>/storage`), bukan di dalam `apps/api/uploads`. File disajikan langsung secara statis oleh web server (misal: Laragon `http://ahansk.test/storage` atau subdomain `storage.domain.com`) atau fallback via `GET /storage/*filepath`.
+  - `s3`: S3-compatible (AWS, MinIO, Cloudflare R2) via `S3_*` env vars (termasuk `S3_USE_PATH_STYLE`).
 - **PUBLIC URL**:
   - Baik `local` maupun `s3` memiliki public URL di `.env` (`STORAGE_PUBLIC_URL` untuk local, `S3_PUBLIC_URL` untuk s3).
-  - Gunakan `storageService.getUrl(relativePath, diskOverride?)` untuk mendapatkan full URL.
+  - Gunakan `storageService.getUrl(relativePath, { context?, disk? })` (atau `diskOverride` langsung) untuk mendapatkan full URL dan `storageService.delete(relativePath, { context?, disk? })` untuk menghapus file lama/orphan.
 - **Simpan path relatif ke DB** (misal: `avatars/abc12345.webp`), bukan full URL.
 - **Transformasi URL Response**: Backend bertanggung jawab mentransformasikan path relatif DB menjadi Full Public URL (via `storageService.getUrl(path)`) sebelum data dikembalikan ke client (Frontend/Admin). Frontend & Admin tidak boleh merangkai/join URL file sendiri dan harus selalu menerima field file/avatar dalam bentuk Full URL yang siap pakai.
 - **Isolasi Controller**: Controller tidak pernah menentukan path fisik (tidak ada `../../storage`). Penentuan disk terpusat di `StorageService`, dengan dukungan opsional parameter override disk: `storageService.upload(file, context, { disk?: 'local' | 's3' })`.

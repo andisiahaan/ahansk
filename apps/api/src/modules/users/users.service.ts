@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   ConflictException,
   BadRequestException,
@@ -21,6 +22,8 @@ import type { UploadedFile } from '../../infrastructure/storage/storage.service'
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     private readonly repo: UsersRepository,
     private readonly authRepo: AuthRepository,
@@ -31,7 +34,7 @@ export class UsersService {
     if (!user) return user;
     return {
       ...user,
-      avatar: this.storage.getUrl(user.avatar),
+      avatar: this.storage.getUrl(user.avatar, { context: 'avatar' }),
     };
   }
 
@@ -98,7 +101,8 @@ export class UsersService {
         'You cannot delete your own administrator account.',
       );
     }
-    const user = await this.findById(id);
+    const user = await this.repo.findById(id);
+    if (!user) throw new NotFoundException(messages.users.notFound);
     if (user.role === 'ADMIN') {
       const adminCount = await this.repo.countAdmins();
       if (adminCount <= 1) {
@@ -112,6 +116,15 @@ export class UsersService {
       throw new ConflictException(restriction);
     }
     await this.repo.deleteById(id);
+    if (user.avatar) {
+      await this.storage
+        .delete(user.avatar, { context: 'avatar' })
+        .catch((err: unknown) => {
+          this.logger.warn(
+            `Failed to delete avatar for deleted user ${String(id)}: ${String(err)}`,
+          );
+        });
+    }
   }
 
   async updateProfile(
@@ -119,15 +132,43 @@ export class UsersService {
     dto: UpdateProfileDto,
     avatarFile?: UploadedFile,
   ) {
-    await this.findById(id);
+    const existing = await this.repo.findById(id);
+    if (!existing) throw new NotFoundException(messages.users.notFound);
+
     let avatarPath: string | undefined;
     if (avatarFile) {
       avatarPath = await this.storage.upload(avatarFile, 'avatar');
     }
-    const updated = await this.repo.updateUser(id, {
-      ...dto,
-      ...(avatarPath ? { avatar: avatarPath } : {}),
-    });
+
+    let updated: Awaited<ReturnType<UsersRepository['updateUser']>>;
+    try {
+      updated = await this.repo.updateUser(id, {
+        ...dto,
+        ...(avatarPath ? { avatar: avatarPath } : {}),
+      });
+    } catch (err) {
+      if (avatarPath) {
+        await this.storage
+          .delete(avatarPath, { context: 'avatar' })
+          .catch((delErr: unknown) => {
+            this.logger.warn(
+              `Failed to rollback uploaded avatar ${avatarPath}: ${String(delErr)}`,
+            );
+          });
+      }
+      throw err;
+    }
+
+    if (avatarPath && existing.avatar && existing.avatar !== avatarPath) {
+      await this.storage
+        .delete(existing.avatar, { context: 'avatar' })
+        .catch((err: unknown) => {
+          this.logger.warn(
+            `Failed to delete previous avatar ${existing.avatar}: ${String(err)}`,
+          );
+        });
+    }
+
     return this.formatUser(updated);
   }
 

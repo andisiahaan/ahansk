@@ -1,17 +1,62 @@
 import {
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  NestInterceptor,
   UseInterceptors,
   applyDecorators,
-  BadRequestException,
+  mixin,
+  type Type,
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { UPLOAD_CONFIGS } from '@ahansk/shared';
 import type { UploadContext } from '@ahansk/shared';
 import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
+import type { Observable } from 'rxjs';
+import {
+  validateFileMetadata,
+  validateFileSignature,
+} from './file-validation.util';
+import type { UploadedFile } from './storage.service';
+
+function createSignatureInterceptor(
+  context: UploadContext,
+  multiple: boolean,
+): Type<NestInterceptor> {
+  @Injectable()
+  class FileSignatureInterceptor implements NestInterceptor {
+    intercept(
+      execContext: ExecutionContext,
+      next: CallHandler,
+    ): Observable<unknown> {
+      const req = execContext.switchToHttp().getRequest<{
+        file?: UploadedFile;
+        files?: UploadedFile[];
+      }>();
+      const config = UPLOAD_CONFIGS[context];
+      const files = multiple
+        ? Array.isArray(req.files)
+          ? req.files
+          : []
+        : req.file
+          ? [req.file]
+          : [];
+
+      for (const file of files) {
+        validateFileSignature(file, config);
+      }
+
+      return next.handle();
+    }
+  }
+
+  return mixin(FileSignatureInterceptor);
+}
 
 export function StorageUploadInterceptor(
   context: UploadContext,
   multiple = false,
-) {
+): MethodDecorator {
   const config = UPLOAD_CONFIGS[context];
 
   if (!config) {
@@ -23,41 +68,24 @@ export function StorageUploadInterceptor(
       fileSize: config.maxSizeBytes,
       files: config.maxFiles,
     },
-    fileFilter: (req, file, cb) => {
-      const allowedMimes = config.allowedMimeTypes as readonly string[];
-      if (!allowedMimes.includes(file.mimetype)) {
-        return cb(
-          new BadRequestException(
-            `Tipe file tidak diizinkan. Tipe yang valid: ${config.allowedMimeTypes.join(', ')}`,
-          ),
-          false,
-        );
+    fileFilter: (_req, file, cb) => {
+      try {
+        validateFileMetadata(file, config);
+        cb(null, true);
+      } catch (err) {
+        cb(err as Error, false);
       }
-
-      const ext = file.originalname.split('.').pop()?.toLowerCase();
-      const allowedExts = config.allowedExtensions as readonly string[];
-      if (!ext || !allowedExts.includes(`.${ext}`)) {
-        return cb(
-          new BadRequestException(
-            `Ekstensi file tidak diizinkan. Ekstensi yang valid: ${config.allowedExtensions.join(', ')}`,
-          ),
-          false,
-        );
-      }
-
-      cb(null, true);
     },
   };
 
-  if (multiple) {
-    return applyDecorators(
-      UseInterceptors(
-        FilesInterceptor(config.fieldName, config.maxFiles, multerOptions),
-      ),
-    );
-  } else {
-    return applyDecorators(
-      UseInterceptors(FileInterceptor(config.fieldName, multerOptions)),
-    );
-  }
+  const multerInterceptor = multiple
+    ? FilesInterceptor(config.fieldName, config.maxFiles, multerOptions)
+    : FileInterceptor(config.fieldName, multerOptions);
+
+  return applyDecorators(
+    UseInterceptors(
+      multerInterceptor,
+      createSignatureInterceptor(context, multiple),
+    ),
+  );
 }

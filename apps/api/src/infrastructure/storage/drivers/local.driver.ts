@@ -58,7 +58,20 @@ export class LocalDriver implements StorageDriver {
     return `${prefix}/${filename}`;
   }
 
+  private resolveSafePath(filePath: string): string {
+    const cleanPath = filePath.replace(/^\/+/, '').replace(/\\/g, '/');
+    const resolved = path.resolve(this._basePath, cleanPath);
+    const baseWithSep = this._basePath.endsWith(path.sep)
+      ? this._basePath
+      : `${this._basePath}${path.sep}`;
+    if (!resolved.startsWith(baseWithSep)) {
+      throw new Error('Invalid storage file path');
+    }
+    return resolved;
+  }
+
   async delete(filePath: string): Promise<void> {
-    await fs.rm(path.join(this._basePath, filePath), { force: true });
+    const safePath = this.resolveSafePath(filePath);
+    await fs.rm(safePath, { force: true });
   }
 }

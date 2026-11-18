@@ -56,7 +56,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       name: user.name,
       role: user.role,
       twoFactorEnabled: user.totp_enabled,
-      avatar: this.storage.getUrl(user.avatar),
+      avatar: this.storage.getUrl(user.avatar, { context: 'avatar' }),
     };
   }
 }

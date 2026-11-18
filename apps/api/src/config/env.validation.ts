@@ -8,6 +8,18 @@ const optionalString = () =>
   z.preprocess(emptyToUndefined, z.string().optional());
 const optionalEmail = () =>
   z.preprocess(emptyToUndefined, z.string().email().optional());
+const optionalBoolean = (defaultVal: boolean) =>
+  z.preprocess((val) => {
+    if (val === undefined || val === null) return defaultVal;
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') {
+      const normalized = val.trim().toLowerCase();
+      if (normalized === '') return defaultVal;
+      if (normalized === 'true' || normalized === '1') return true;
+      if (normalized === 'false' || normalized === '0') return false;
+    }
+    return val;
+  }, z.boolean());
 
 export const envSchema = z.object({
   // ─── App ──────────────────────────────────────────────────────────────────
@@ -67,6 +79,7 @@ export const envSchema = z.object({
   S3_SECRET: optionalString(),
   S3_ACCESS_KEY_ID: optionalString(),
   S3_SECRET_ACCESS_KEY: optionalString(),
+  S3_USE_PATH_STYLE: optionalBoolean(true),
   S3_PUBLIC_URL: optionalUrl(),
 });
 

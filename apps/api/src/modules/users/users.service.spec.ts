@@ -25,6 +25,8 @@ describe('UsersService', () => {
     createUser: jest.fn(),
     updateUser: jest.fn(),
     deleteById: jest.fn(),
+    countAdmins: jest.fn(),
+    checkRestrictedRelations: jest.fn(),
     findActiveSessions: jest.fn(),
     revokeSession: jest.fn(),
     revokeAllSessions: jest.fn(),
@@ -38,6 +40,7 @@ describe('UsersService', () => {
 
   const mockStorage = {
     upload: jest.fn(),
+    delete: jest.fn().mockResolvedValue(undefined),
     getUrl: jest.fn((path) =>
       path ? `http://ahansk.test/storage/${path}` : null,
     ),
@@ -132,6 +135,78 @@ describe('UsersService', () => {
           newPassword: 'new',
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('updateProfile', () => {
+    const file = {
+      fieldname: 'avatar',
+      originalname: 'new.png',
+      mimetype: 'image/png',
+      buffer: Buffer.from('png'),
+      size: 3,
+    };
+
+    it('should upload new avatar and delete previous relative avatar', async () => {
+      mockUsersRepo.findById.mockResolvedValue({
+        id: 1,
+        name: 'Old',
+        avatar: 'avatars/old.png',
+      });
+      mockStorage.upload.mockResolvedValue('avatars/new.png');
+      mockUsersRepo.updateUser.mockResolvedValue({
+        id: 1,
+        name: 'New',
+        avatar: 'avatars/new.png',
+      });
+
+      const result = await service.updateProfile(1, { name: 'New' }, file);
+
+      expect(mockStorage.upload).toHaveBeenCalledWith(file, 'avatar');
+      expect(mockStorage.delete).toHaveBeenCalledWith('avatars/old.png', {
+        context: 'avatar',
+      });
+      expect(result.avatar).toBe('http://ahansk.test/storage/avatars/new.png');
+    });
+
+    it('should rollback newly uploaded avatar if DB update fails', async () => {
+      mockUsersRepo.findById.mockResolvedValue({
+        id: 1,
+        name: 'Old',
+        avatar: 'avatars/old.png',
+      });
+      mockStorage.upload.mockResolvedValue('avatars/new.png');
+      mockUsersRepo.updateUser.mockRejectedValue(new Error('DB error'));
+
+      await expect(
+        service.updateProfile(1, { name: 'New' }, file),
+      ).rejects.toThrow('DB error');
+
+      expect(mockStorage.delete).toHaveBeenCalledWith('avatars/new.png', {
+        context: 'avatar',
+      });
+      expect(mockStorage.delete).not.toHaveBeenCalledWith('avatars/old.png', {
+        context: 'avatar',
+      });
+    });
+  });
+
+  describe('delete', () => {
+    it('should delete user avatar from storage after removing DB record', async () => {
+      mockUsersRepo.findById.mockResolvedValue({
+        id: 2,
+        role: 'USER',
+        avatar: 'avatars/user2.png',
+      });
+      mockUsersRepo.checkRestrictedRelations.mockResolvedValue(null);
+      mockUsersRepo.deleteById.mockResolvedValue(undefined);
+
+      await service.delete(2, 1);
+
+      expect(mockUsersRepo.deleteById).toHaveBeenCalledWith(2);
+      expect(mockStorage.delete).toHaveBeenCalledWith('avatars/user2.png', {
+        context: 'avatar',
+      });
     });
   });
 });

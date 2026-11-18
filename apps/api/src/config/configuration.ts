@@ -3,6 +3,11 @@ import type { Env } from './env.validation';
 
 export default registerAs('app', () => {
   const env = process.env as unknown as Env;
+  const rawUsePathStyle = process.env['S3_USE_PATH_STYLE'];
+  const s3UsePathStyle =
+    rawUsePathStyle === undefined || rawUsePathStyle.trim() === ''
+      ? true
+      : !['false', '0'].includes(rawUsePathStyle.trim().toLowerCase());
   return {
     nodeEnv: env.NODE_ENV,
     port: env.PORT,
@@ -58,6 +63,7 @@ export default registerAs('app', () => {
         region: env.S3_REGION,
         key: env.S3_KEY || env.S3_ACCESS_KEY_ID,
         secret: env.S3_SECRET || env.S3_SECRET_ACCESS_KEY,
+        usePathStyle: s3UsePathStyle,
         publicUrl: env.S3_PUBLIC_URL,
       },
     },

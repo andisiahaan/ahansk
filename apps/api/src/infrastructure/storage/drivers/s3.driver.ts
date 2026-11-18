@@ -27,7 +27,10 @@ export class S3Driver implements StorageDriver {
         accessKeyId: this.config.get<string>('app.storage.s3.key', ''),
         secretAccessKey: this.config.get<string>('app.storage.s3.secret', ''),
       },
-      forcePathStyle: true,
+      forcePathStyle: this.config.get<boolean>(
+        'app.storage.s3.usePathStyle',
+        true,
+      ),
     });
   }
 
