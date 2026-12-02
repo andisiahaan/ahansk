@@ -83,9 +83,9 @@ async function bootstrap(): Promise<void> {
 
   // ─── CORS ───────────────────────────────────────────────────────────────────
   const allowedOrigins = [
-    process.env.FRONTEND_URL ?? 'http://localhost:10312',
-    process.env.APP_URL ?? 'http://localhost:10314',
-    process.env.ADMIN_URL ?? 'http://localhost:10313',
+    process.env.FRONTEND_URL ?? 'http://localhost:10314',
+    process.env.APP_URL ?? 'http://localhost:10313',
+    process.env.ADMIN_URL ?? 'http://localhost:10312',
   ];
 
   app.enableCors({

@@ -10,8 +10,9 @@ A mid-to-high scale Monorepo Starter Kit based on **NestJS**, **Next.js App Rout
 ahansk/
 ├── apps/
 │   ├── api/        → NestJS API Server (Port 10311)
-│   ├── web/        → Next.js User-Facing App Router (Port 10312)
-│   └── admin/      → Next.js Admin Panel Dashboard (Port 10313)
+│   ├── admin/      → Next.js Admin Panel Dashboard (Port 10312)
+│   ├── app/        → Next.js User Hub & Dashboard (Port 10313)
+│   └── web/        → Next.js Public Portal & Landing (Port 10314)
 ├── packages/
 │   ├── shared/     → Zod schemas, types, constants, i18n locales registry, pagination utils
 │   └── ui/         → Shared UI Components & assets (Logo, favicon, shadcn tokens)
@@ -87,8 +88,9 @@ pnpm run dev
 ```
 Once the server is running, services will be accessible at:
 - **Backend API**: http://localhost:10311 (`GET /` to check health status)
-- **Frontend Web App**: http://localhost:10312
-- **Admin Dashboard**: http://localhost:10313
+- **Admin Dashboard**: http://localhost:10312
+- **User Hub (App)**: http://localhost:10313
+- **Public Web**: http://localhost:10314
 
 ---
 

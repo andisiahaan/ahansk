@@ -24,9 +24,9 @@ Ini adalah **starter kit monorepo untuk project skala menengah ke atas**. Kerumi
 | Layer | Pilihan |
 |---|---|
 | Backend (API) | NestJS (`apps/api`, port 10311) |
-| Public Web | Next.js App Router (`apps/web`, port 10312) — Public portal & landing |
-| User Hub (App) | Next.js App Router (`apps/app`, port 10314) — Auth pages & authenticated dashboard |
-| Admin | Next.js App Router (`apps/admin`, port 10313) — Management panel |
+| Admin | Next.js App Router (`apps/admin`, port 10312) — Management panel |
+| User Hub (App) | Next.js App Router (`apps/app`, port 10313) — Auth pages & authenticated dashboard |
+| Public Web | Next.js App Router (`apps/web`, port 10314) — Public portal & landing |
 | ORM | Prisma (MySQL/MariaDB) |
 | Package manager | pnpm workspaces |
 | Task orchestrator | Turborepo (Full Monorepo) |
@@ -41,9 +41,9 @@ Ini adalah **starter kit monorepo untuk project skala menengah ke atas**. Kerumi
 ```
 apps/
   api/        → NestJS (port 10311)
-  web/        → Next.js public web (port 10312)
-  app/        → Next.js authenticated hub & dashboard (port 10314)
-  admin/      → Next.js admin panel (port 10313)
+  admin/      → Next.js admin panel (port 10312)
+  app/        → Next.js authenticated hub & dashboard (port 10313)
+  web/        → Next.js public web (port 10314)
 packages/
   shared/     → Zod schemas, types, constants, i18n localeRegistry, pagination utils
   ui/         → Komponen & asset shared antar Next.js apps (Logo, favicon)

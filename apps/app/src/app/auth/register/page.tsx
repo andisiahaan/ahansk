@@ -33,7 +33,7 @@ function RegisterForm() {
   const isRegistrationEnabled = settings?.is_registration_enabled ?? true;
   const isGoogleEnabled = settings?.is_google_auth_enabled ?? true;
   const showGoogleButton = isGoogleAuthClientConfigured && isGoogleEnabled;
-  const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL ?? 'http://localhost:10312';
+  const frontendUrl = process.env.NEXT_PUBLIC_FRONTEND_URL ?? 'http://localhost:10314';
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<RegisterDto>({
     resolver: zodResolver(RegisterSchema),

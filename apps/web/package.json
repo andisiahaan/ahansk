@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 10312",
+    "dev": "next dev --port 10314",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --port 10314",
     "lint": "eslint",
     "type-check": "tsc --noEmit"
   },

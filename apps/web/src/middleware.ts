@@ -12,7 +12,7 @@ const LEGACY_AUTH_ROUTES = [
 
 export default function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:10314').replace(/\/+$/, '');
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:10313').replace(/\/+$/, '');
 
   // Redirect legacy auth routes to apps/app
   for (const route of LEGACY_AUTH_ROUTES) {

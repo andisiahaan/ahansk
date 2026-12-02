@@ -47,7 +47,7 @@ module.exports = {
       max_memory_restart: '512M',
       env_production: {
         NODE_ENV: 'production',
-        PORT: webEnv.PORT || 10312,
+        PORT: webEnv.PORT || 10314,
       },
     },
 
@@ -63,7 +63,7 @@ module.exports = {
       max_memory_restart: '512M',
       env_production: {
         NODE_ENV: 'production',
-        PORT: appEnv.PORT || 10314,
+        PORT: appEnv.PORT || 10313,
       },
     },
 
@@ -79,7 +79,7 @@ module.exports = {
       max_memory_restart: '512M',
       env_production: {
         NODE_ENV: 'production',
-        PORT: adminEnv.PORT || 10313,
+        PORT: adminEnv.PORT || 10312,
       },
     },
   ],

@@ -31,7 +31,7 @@ const features = [
 ];
 
 export default function HomePage() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:10314';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:10313';
 
   return (
     <main className="relative min-h-screen bg-background text-foreground overflow-hidden selection:bg-primary/30">

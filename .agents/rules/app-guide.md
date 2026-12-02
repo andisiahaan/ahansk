@@ -2,7 +2,7 @@
 
 # App Guide — Next.js (User Hub & Authenticated App)
 
-App: `apps/app` — domain `app.domain.com` (Port dev: 10314)
+App: `apps/app` — domain `app.domain.com` (Port dev: 10313)
 
 ## Konteks & Arsitektur
 

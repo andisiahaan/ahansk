@@ -25,7 +25,7 @@ export function PublicNavbar() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [open, setOpen] = useState(false);
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:10314';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:10313';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-md">
