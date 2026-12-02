@@ -13,8 +13,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body:    payload.body  ?? payload.message ?? '',
-    icon:    '/favicon.ico',
-    badge:   '/favicon.ico',
+    icon:    '/icon.png',
+    badge:   '/icon.png',
     data:    { url: payload.url ?? '/' },
     vibrate: [100, 50, 100],
   };

@@ -9,20 +9,35 @@ const api = axios.create({
 });
 
 // ─── CSRF Interceptor ─────────────────────────────────────────────────────────
+let csrfFetchPromise: Promise<unknown> | null = null;
+
+function getCsrfToken(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(/(^| )csrf_token=([^;]+)/);
+  return match ? match[2] : null;
+}
+
+async function ensureCsrfToken(baseURL: string): Promise<string | null> {
+  const token = getCsrfToken();
+  if (token) return token;
+  if (!csrfFetchPromise) {
+    csrfFetchPromise = axios
+      .get(`${baseURL.replace(/\/$/, '')}/`, { withCredentials: true })
+      .catch(() => undefined)
+      .finally(() => {
+        csrfFetchPromise = null;
+      });
+  }
+  await csrfFetchPromise;
+  return getCsrfToken();
+}
+
 api.interceptors.request.use(async (config) => {
-  if (['post', 'put', 'patch', 'delete'].includes(config.method ?? '')) {
-    let match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'));
-    if (!match) {
-      try {
-        const baseURL = config.baseURL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:10311';
-        await axios.get(`${baseURL.replace(/\/$/, '')}/`, { withCredentials: true });
-        match = document.cookie.match(new RegExp('(^| )csrf_token=([^;]+)'));
-      } catch (e) {
-        // ignore
-      }
-    }
-    if (match) {
-      config.headers['X-CSRF-Token'] = match[2];
+  if (typeof document !== 'undefined' && ['post', 'put', 'patch', 'delete'].includes(config.method ?? '')) {
+    const baseURL = config.baseURL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:10311';
+    const token = await ensureCsrfToken(baseURL);
+    if (token) {
+      config.headers['X-CSRF-Token'] = token;
     }
   }
   return config;
@@ -30,23 +45,31 @@ api.interceptors.request.use(async (config) => {
 
 // ─── Response: auto-refresh on 401 ────────────────────────────────────────────
 let isRefreshing = false;
-let waitQueue: Array<() => void> = [];
+type QueueEntry = { resolve: () => void; reject: (err: unknown) => void };
+let waitQueue: Array<QueueEntry> = [];
+
+function flushQueue(error?: unknown): void {
+  waitQueue.forEach(({ resolve, reject }) => {
+    if (error) reject(error);
+    else resolve();
+  });
+  waitQueue = [];
+}
 
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const original = err.config as typeof err.config & { _retry?: boolean };
-    // Skip auto-refresh for auth endpoints — let the error propagate to the caller
     const skipRefreshUrls = ['/auth/login', '/auth/register', '/auth/refresh'];
     const isAuthEndpoint = skipRefreshUrls.some((u) => original?.url?.includes(u));
     if (err.response?.status !== 401 || original?._retry || isAuthEndpoint) return Promise.reject(err);
 
     if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        waitQueue.push(() => {
-          if (original) original._retry = true;
-          resolve(api(original));
-        });
+      return new Promise<void>((resolve, reject) => {
+        waitQueue.push({ resolve, reject });
+      }).then(() => {
+        if (original) original._retry = true;
+        return api(original);
       });
     }
 
@@ -55,12 +78,10 @@ api.interceptors.response.use(
 
     try {
       await api.post('/auth/refresh');
-      const callers = [...waitQueue];
-      waitQueue = [];
-      callers.forEach((cb) => cb());
+      flushQueue();
       return api(original);
-    } catch (refreshErr) {
-      waitQueue = [];
+    } catch (refreshErr: unknown) {
+      flushQueue(refreshErr);
       const refreshStatus = (refreshErr as { response?: { status?: number } })?.response?.status;
       if (typeof window !== 'undefined' && (refreshStatus === 401 || refreshStatus === 403)) {
         try {
@@ -93,7 +114,9 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
       .join('; ');
   }
 
-  const url = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:10311'}${endpoint}`;
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:10311';
+  const serverUrl = baseUrl.replace('localhost', '127.0.0.1');
+  const url = `${serverUrl}${endpoint}`;
 
   return fetch(url, {
     ...options,

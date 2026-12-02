@@ -13,7 +13,7 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
 export const metadata: Metadata = {
   title: { default: 'Admin Panel', template: '%s | Admin Panel' },
   description: 'Admin dashboard for the starter kit',
-  ...getBrandIcons(process.env.NEXT_PUBLIC_ADMIN_URL),
+  ...getBrandIcons(process.env.NEXT_PUBLIC_FRONTEND_URL),
 };
 
 export const dynamic = 'force-dynamic';

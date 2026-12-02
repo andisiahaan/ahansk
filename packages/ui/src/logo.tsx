@@ -1,6 +1,7 @@
+import { getBrandIconUrl } from './favicon';
 
 interface LogoProps {
-  /** URL of the frontend root — logo.png is always at {frontendUrl}/logo.png */
+  /** URL of the frontend root — icon.png is always at {frontendUrl}/icon.png */
   frontendUrl?: string;
   /** Width in px */
   width?: number;
@@ -12,9 +13,9 @@ interface LogoProps {
 }
 
 /**
- * Brand logo component — always serves from web root /logo.png.
- * SSOT: logo lives only in apps/web/public/logo.png
- * Both web and admin consume the same asset via absolute URL.
+ * Brand logo component — always serves from web root /icon.png.
+ * SSOT: icon.png lives only in apps/web/public/icon.png
+ * Web, app, and admin consume the same asset via absolute URL.
  */
 export function Logo({
   frontendUrl,
@@ -23,10 +24,7 @@ export function Logo({
   alt = 'Logo',
   className = '',
 }: LogoProps) {
-  const baseUrl = frontendUrl || process.env.NEXT_PUBLIC_FRONTEND_URL || '';
-  const src = baseUrl
-    ? `${baseUrl.replace(/\/$/, '')}/logo.png`
-    : '/logo.png';
+  const src = getBrandIconUrl(frontendUrl);
 
   return (
     <img

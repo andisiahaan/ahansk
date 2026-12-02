@@ -1,4 +1,9 @@
 {
+  "title": "Notifications",
+  "close": "Close notifications",
+  "loading": "Loading notifications…",
+  "loadError": "Failed to load notifications",
+  "viewAll": "View all notifications",
   "channels": {
     "database": "In-App",
     "email": "Email",

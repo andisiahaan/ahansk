@@ -78,6 +78,16 @@ export class AuthRepository {
     });
   }
 
+  async extendRefreshToken(
+    tokenHash: string,
+    newExpiresAt: Date,
+  ): Promise<void> {
+    await this.prisma.refreshToken.updateMany({
+      where: { token_hash: tokenHash, revoked_at: null },
+      data: { expires_at: newExpiresAt },
+    });
+  }
+
   async rotateRefreshToken(
     oldHash: string,
     newHash: string,

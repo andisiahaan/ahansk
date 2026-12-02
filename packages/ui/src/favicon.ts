@@ -1,6 +1,18 @@
+const BRAND_ICON_PATH = '/icon.png';
+
 /**
- * Returns Next.js Metadata icons config pointing to the web app's favicon.
- * SSOT: favicon lives only in apps/web/public/favicon.png
+ * Normalizes the frontend base URL and returns the canonical brand icon URL
+ * served from apps/web/public/icon.png.
+ */
+export function getBrandIconUrl(frontendUrl?: string): string {
+  const rawBase = frontendUrl ?? process.env.NEXT_PUBLIC_FRONTEND_URL ?? '';
+  const base = rawBase.replace(/\/+$/, '');
+  return `${base}${BRAND_ICON_PATH}`;
+}
+
+/**
+ * Returns Next.js Metadata icons config pointing to the web app's icon.png.
+ * SSOT: icon.png lives in apps/web/public/icon.png
  *
  * Usage in layout.tsx:
  *   import { getBrandIcons } from '@ahansk/ui';
@@ -9,15 +21,13 @@
  *   };
  */
 export function getBrandIcons(frontendUrl?: string) {
-  const base = frontendUrl
-    ? frontendUrl.replace(/\/$/, '')
-    : '';
+  const iconUrl = getBrandIconUrl(frontendUrl);
 
   return {
     icons: {
-      icon: `${base}/favicon.png`,
-      shortcut: `${base}/favicon.png`,
-      apple: `${base}/favicon.png`,
+      icon: [{ url: iconUrl, type: 'image/png' }],
+      shortcut: [{ url: iconUrl, type: 'image/png' }],
+      apple: [{ url: iconUrl, type: 'image/png' }],
     },
   };
 }
@@ -26,6 +36,5 @@ export function getBrandIcons(frontendUrl?: string) {
  * Returns the canonical favicon URL.
  */
 export function getFaviconUrl(frontendUrl?: string): string {
-  const base = frontendUrl ? frontendUrl.replace(/\/$/, '') : '';
-  return `${base}/favicon.png`;
+  return getBrandIconUrl(frontendUrl);
 }

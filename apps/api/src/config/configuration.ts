@@ -15,8 +15,8 @@ export default registerAs('app', () => {
     jwt: {
       accessSecret: env.JWT_ACCESS_SECRET,
       refreshSecret: env.JWT_REFRESH_SECRET,
-      accessExpires: env.JWT_ACCESS_EXPIRES,
-      refreshExpiresDays: env.JWT_REFRESH_EXPIRES_DAYS,
+      accessExpires: env.JWT_ACCESS_EXPIRES || '15m',
+      refreshExpiresDays: Number(env.JWT_REFRESH_EXPIRES_DAYS) || 7,
     },
     redis: {
       url: env.REDIS_URL,

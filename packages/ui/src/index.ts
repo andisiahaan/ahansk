@@ -1,2 +1,2 @@
 export { Logo } from './logo';
-export { getBrandIcons, getFaviconUrl } from './favicon';
+export { getBrandIcons, getBrandIconUrl, getFaviconUrl } from './favicon';

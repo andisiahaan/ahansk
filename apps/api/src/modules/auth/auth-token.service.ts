@@ -9,11 +9,9 @@ import { BanService } from '../users/ban.service';
 import { StorageService } from '../../infrastructure/storage/storage.service';
 import { messages } from '@ahansk/shared';
 import type { AuthUser } from '@ahansk/shared';
-import {
-  setAuthCookies,
-  setAccessTokenCookie,
-  clearAuthCookies,
-} from './auth-cookie.helper';
+import { setAuthCookies, clearAuthCookies } from './auth-cookie.helper';
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthTokenService {
@@ -36,6 +34,12 @@ export class AuthTokenService {
     );
   }
 
+  private getRefreshExpiresDays(): number {
+    return (
+      Number(this.config.get<number>('app.jwt.refreshExpiresDays', 7)) || 7
+    );
+  }
+
   async issueTokens(
     userId: number | bigint,
     res: Response,
@@ -45,8 +49,8 @@ export class AuthTokenService {
     const accessToken = this.signAccessToken(userId);
     const raw = crypto.randomBytes(40).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(raw).digest('hex');
-    const days = this.config.get<number>('app.jwt.refreshExpiresDays', 7);
-    const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    const days = this.getRefreshExpiresDays();
+    const expiresAt = new Date(Date.now() + days * ONE_DAY_MS);
     const accessExpires = this.config.get<string>(
       'app.jwt.accessExpires',
       '15m',
@@ -108,7 +112,7 @@ export class AuthTokenService {
       .digest('hex');
     const record = await this.repo.findRefreshToken(tokenHash);
 
-    if (!record || record.expires_at < new Date()) {
+    if (!record || record.expires_at < new Date() || record.revoked_at) {
       clearAuthCookies(req, res);
       if (!isSilent)
         throw new UnauthorizedException(messages.auth.refreshTokenInvalid);
@@ -147,31 +151,30 @@ export class AuthTokenService {
       avatar: this.storage.getUrl(user.avatar, { context: 'avatar' }),
     };
 
-    // Grace period for token rotation race conditions (within 60s)
-    if (record.revoked_at) {
-      if (record.replaced_by) {
-        const revokedAgo = Date.now() - record.revoked_at.getTime();
-        if (revokedAgo < 60_000) {
-          const accessToken = this.signAccessToken(userId);
-          setAccessTokenCookie(req, res, accessToken, accessExpires);
-          return authUser;
-        }
-        await this.repo.revokeAllUserRefreshTokens(record.user_id);
-      }
-      clearAuthCookies(req, res);
-      if (!isSilent)
-        throw new UnauthorizedException(messages.auth.refreshTokenInvalid);
-      return null;
+    const days = this.getRefreshExpiresDays();
+    const targetExpiresAt = new Date(Date.now() + days * ONE_DAY_MS);
+    let effectiveExpiresAt = record.expires_at;
+
+    // Sliding expiration: extend DB expiry on explicit refresh or if >1 day has elapsed.
+    // Keep the same refresh_token value instead of rotating it so that Next.js SSR
+    // (apiFetch) and concurrent browser requests never invalidate the browser cookie.
+    if (
+      !isSilent ||
+      targetExpiresAt.getTime() - record.expires_at.getTime() > ONE_DAY_MS
+    ) {
+      await this.repo.extendRefreshToken(tokenHash, targetExpiresAt);
+      effectiveExpiresAt = targetExpiresAt;
     }
 
-    const newRaw = crypto.randomBytes(40).toString('hex');
-    const newHash = crypto.createHash('sha256').update(newRaw).digest('hex');
-    const days = this.config.get<number>('app.jwt.refreshExpiresDays', 7);
-    const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-    await this.repo.rotateRefreshToken(tokenHash, newHash, expiresAt);
-
     const accessToken = this.signAccessToken(userId);
-    setAuthCookies(req, res, accessToken, newRaw, expiresAt, accessExpires);
+    setAuthCookies(
+      req,
+      res,
+      accessToken,
+      rawToken,
+      effectiveExpiresAt,
+      accessExpires,
+    );
     return authUser;
   }
 

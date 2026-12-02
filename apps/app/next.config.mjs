@@ -24,6 +24,13 @@ const config = {
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },
+  async redirects() {
+    const frontendUrl = (process.env.NEXT_PUBLIC_FRONTEND_URL || '').replace(/\/+$/, '');
+    if (!frontendUrl) return [];
+    return [
+      { source: '/favicon.ico', destination: `${frontendUrl}/icon.png`, permanent: false },
+    ];
+  },
   turbopack: {
     resolveAlias: {
       'next-intl/config': './src/i18n/request.ts',

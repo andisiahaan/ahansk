@@ -24,6 +24,11 @@ const config = {
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];
   },
+  async redirects() {
+    return [
+      { source: '/favicon.ico', destination: '/icon.png', permanent: false },
+    ];
+  },
   turbopack: {
     resolveAlias: {
       'next-intl/config': './src/i18n/request.ts',

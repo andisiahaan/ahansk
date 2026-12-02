@@ -1,6 +1,7 @@
 // ─── Logo & Favicon ──────────────────────────────────────────────────────────
-export const LOGO_PATH = '/logo.png';
-export const FAVICON_PATH = '/favicon.png';
+export const BRAND_ICON_PATH = '/icon.png';
+export const LOGO_PATH = BRAND_ICON_PATH;
+export const FAVICON_PATH = BRAND_ICON_PATH;
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 export const MAX_LOGIN_ATTEMPTS = 5;
