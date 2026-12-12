@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist } from 'next/font/google';
 import { getBrandIcons } from '@ahansk/ui';
-import { getLocale, getMessages } from 'next-intl/server';
+import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
 import { ThemeProvider } from '@/providers/theme-provider';
 import { IntlProvider } from '@/providers/intl-provider';
 import { AdminShell } from '@/components/admin-shell';
@@ -34,6 +34,7 @@ import { RecaptchaProvider } from '@/providers/recaptcha-provider';
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const timeZone = await getTimeZone();
 
   return (
     <html lang={locale} className={geist.variable} suppressHydrationWarning>
@@ -41,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="antialiased">
-        <IntlProvider locale={locale} messages={messages}>
+        <IntlProvider locale={locale} messages={messages} timeZone={timeZone}>
           <RecaptchaProvider>
             <QueryProvider>
               <ThemeProvider>

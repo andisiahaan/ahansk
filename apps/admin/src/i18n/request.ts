@@ -4,6 +4,7 @@ import { localeRegistry, type SupportedLocale } from '@ahansk/shared';
 
 export const SUPPORTED_LOCALES = Object.keys(localeRegistry) as SupportedLocale[];
 export const DEFAULT_LOCALE: SupportedLocale = 'en';
+export const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 export type Locale = SupportedLocale;
 
 /**
@@ -34,6 +35,7 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
+    timeZone: DEFAULT_TIMEZONE,
     messages: {
       // ── Cross-app modules ──────────────────────────────────────────────
       auth:   modules.auth,

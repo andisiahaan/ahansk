@@ -20,9 +20,10 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
  * Tidak pernah meminta izin secara otomatis.
  */
 export async function getPushSubscription(vapidPublicKey: string): Promise<PushSubscription | null> {
-  const reg = await registerServiceWorker();
-  if (!reg) return null;
+  const registered = await registerServiceWorker();
+  if (!registered) return null;
 
+  const reg = await navigator.serviceWorker.ready;
   const existing = await reg.pushManager.getSubscription();
   if (existing) return existing;
 

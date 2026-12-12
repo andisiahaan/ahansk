@@ -11,7 +11,7 @@ interface TurnstileRenderOptions {
   tabindex?: number;
   'response-field'?: boolean;
   'response-field-name'?: string;
-  size?: 'normal' | 'compact' | 'invisible';
+  size?: 'normal' | 'compact' | 'flexible';
   retry?: 'auto' | 'never';
   'retry-interval'?: number;
   'refresh-expired'?: 'auto' | 'manual' | 'never';

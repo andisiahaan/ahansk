@@ -104,7 +104,8 @@ function TurnstileCaptchaInner({
     try {
       const id = window.turnstile.render(invisibleContainerRef.current, {
         sitekey: siteKey,
-        size: 'invisible',
+        size: 'normal',
+        appearance: 'execute',
         execution: 'execute',
         callback: (token: string) => {
           setActiveToken(token);
