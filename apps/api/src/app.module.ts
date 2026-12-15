@@ -20,6 +20,7 @@ import { SettingsModule } from './modules/settings/settings.module';
 import { NewsModule } from './modules/news/news.module';
 import { NotificationModule } from './modules/notifications/notification.module';
 import { OtpModule } from './modules/otp/otp.module';
+import { HealthModule } from './modules/health/health.module';
 import { EmailProcessor } from './jobs/email.processor';
 import { QUEUE_EMAIL } from '@ahansk/shared';
 
@@ -114,6 +115,7 @@ function resolveRedisUrl(rawUrl: string, dbIndex: number): string {
     NewsModule,
     NotificationModule,
     OtpModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [
